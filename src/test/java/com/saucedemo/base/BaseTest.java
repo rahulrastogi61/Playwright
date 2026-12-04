@@ -55,7 +55,27 @@ public abstract class BaseTest {
         page = context.newPage();
         page.setDefaultTimeout(10_000);
         PAGE.set(page);
-        page.navigate(Config.baseUrl());
+        navigateWithRetry(page, Config.baseUrl());
+    }
+
+    /** The site occasionally drops connections under parallel load (net::ERR_*); retry a few times. */
+    private static void navigateWithRetry(Page page, String url) {
+        int attempts = 3;
+        for (int i = 1; ; i++) {
+            try {
+                page.navigate(url);
+                return;
+            } catch (PlaywrightException e) {
+                String msg = String.valueOf(e.getMessage());
+                if (i >= attempts || !msg.contains("net::ERR_")) throw e;
+                try {
+                    Thread.sleep(1000L * i);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
+        }
     }
 
     @AfterEach
