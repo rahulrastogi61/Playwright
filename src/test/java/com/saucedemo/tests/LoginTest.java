@@ -1,5 +1,6 @@
 package com.saucedemo.tests;
 
+import com.saucedemo.config.Config;
 import com.saucedemo.base.BaseTest;
 import com.saucedemo.pages.InventoryPage;
 import com.saucedemo.pages.LoginPage;
@@ -12,7 +13,7 @@ class LoginTest extends BaseTest {
 
     @Test
     void validLoginShowsProducts() {
-        InventoryPage inventory = new LoginPage(page).loginAs(USER, PASSWORD);
+        InventoryPage inventory = new LoginPage(page).loginAs(Config.standardUser(), Config.password());
         assertEquals("Products", inventory.title());
         assertEquals(6, inventory.itemCount());
     }
@@ -20,20 +21,20 @@ class LoginTest extends BaseTest {
     @Test
     void lockedOutUserSeesError() {
         LoginPage login = new LoginPage(page);
-        login.attemptLogin(LOCKED_USER, PASSWORD);
+        login.attemptLogin(Config.lockedUser(), Config.password());
         assertTrue(login.errorMessage().contains("locked out"));
     }
 
     @Test
     void wrongPasswordSeesError() {
         LoginPage login = new LoginPage(page);
-        login.attemptLogin(USER, "wrong");
+        login.attemptLogin(Config.standardUser(), "wrong");
         assertTrue(login.errorMessage().contains("do not match"));
     }
 
     @Test
     void logoutReturnsToLogin() {
-        new LoginPage(page).loginAs(USER, PASSWORD).logout();
+        new LoginPage(page).loginAs(Config.standardUser(), Config.password()).logout();
         assertThat(page.locator("[data-test=login-button]")).isVisible();
     }
 }

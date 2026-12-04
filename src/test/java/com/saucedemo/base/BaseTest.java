@@ -1,54 +1,72 @@
 package com.saucedemo.base;
 
 import com.microsoft.playwright.*;
+import com.saucedemo.config.Config;
 import org.junit.jupiter.api.*;
 
 import java.nio.file.Paths;
 
-/** One browser per test class, a fresh context/page per test (isolated sessions). */
+/**
+ * Thread-safe base class: every test gets its own Playwright -> Browser -> Context -> Page chain,
+ * held in ThreadLocals. Playwright objects are not thread-safe and must be used on the thread that
+ * created them, so nothing is shared between tests running in parallel.
+ */
 public abstract class BaseTest {
-    public static final String BASE_URL = "https://www.saucedemo.com/";
-    public static final String USER = "standard_user";
-    public static final String LOCKED_USER = "locked_out_user";
-    public static final String PASSWORD = "secret_sauce";
+    private static final ThreadLocal<Playwright> PLAYWRIGHT = new ThreadLocal<>();
+    private static final ThreadLocal<Browser> BROWSER = new ThreadLocal<>();
+    private static final ThreadLocal<BrowserContext> CONTEXT = new ThreadLocal<>();
+    private static final ThreadLocal<Page> PAGE = new ThreadLocal<>();
 
-    static Playwright playwright;
-    static Browser browser;
-    BrowserContext context;
+    /** The current test's page (JUnit creates a new instance per test, so this field is not shared). */
     protected Page page;
 
-    @BeforeAll
-    static void launchBrowser() {
-        playwright = Playwright.create();
+    @BeforeEach
+    void setUpBrowser() {
+        Playwright playwright = Playwright.create();
+        PLAYWRIGHT.set(playwright);
+
         boolean headless = !"false".equalsIgnoreCase(System.getProperty("headless"));
-        String name = System.getProperty("browser", "chromium");
-        BrowserType type = switch (name) {
+        BrowserType type = switch (System.getProperty("browser", "chromium")) {
             case "firefox" -> playwright.firefox();
             case "webkit" -> playwright.webkit();
             default -> playwright.chromium();
         };
-        browser = type.launch(new BrowserType.LaunchOptions().setHeadless(headless));
-    }
+        Browser browser = type.launch(new BrowserType.LaunchOptions().setHeadless(headless));
+        BROWSER.set(browser);
 
-    @AfterAll
-    static void closeBrowser() {
-        browser.close();
-        playwright.close();
-    }
-
-    @BeforeEach
-    void createContext() {
-        context = browser.newContext(new Browser.NewContextOptions().setViewportSize(1280, 720));
+        BrowserContext context = browser.newContext(new Browser.NewContextOptions().setViewportSize(1280, 720));
         context.tracing().start(new Tracing.StartOptions().setScreenshots(true).setSnapshots(true));
+        CONTEXT.set(context);
+
         page = context.newPage();
         page.setDefaultTimeout(10_000);
-        page.navigate(BASE_URL);
+        PAGE.set(page);
+        page.navigate(Config.baseUrl());
     }
 
     @AfterEach
-    void closeContext(TestInfo info) {
-        context.tracing().stop(new Tracing.StopOptions()
-                .setPath(Paths.get("target/traces", info.getDisplayName().replaceAll("\\W+", "_") + ".zip")));
-        context.close();
+    void tearDownBrowser(TestInfo info) {
+        try {
+            // Class name is part of the file name so same-named tests in different classes can't collide.
+            String name = info.getTestClass().map(Class::getSimpleName).orElse("") + "_"
+                    + info.getDisplayName().replaceAll("\\W+", "_");
+            CONTEXT.get().tracing().stop(new Tracing.StopOptions()
+                    .setPath(Paths.get("target/traces", name + ".zip")));
+        } finally {
+            closeQuietly();
+        }
+    }
+
+    private static void closeQuietly() {
+        try {
+            if (CONTEXT.get() != null) CONTEXT.get().close();
+            if (BROWSER.get() != null) BROWSER.get().close();
+            if (PLAYWRIGHT.get() != null) PLAYWRIGHT.get().close();
+        } finally {
+            PAGE.remove();
+            CONTEXT.remove();
+            BROWSER.remove();
+            PLAYWRIGHT.remove();
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.saucedemo.tests;
 
+import com.saucedemo.config.Config;
 import com.saucedemo.base.BaseTest;
 import com.saucedemo.pages.InventoryPage;
 import com.saucedemo.pages.LoginPage;
@@ -16,7 +17,7 @@ class InventoryTest extends BaseTest {
     InventoryPage inventory;
 
     @BeforeEach
-    void login() { inventory = new LoginPage(page).loginAs(USER, PASSWORD); }
+    void login() { inventory = new LoginPage(page).loginAs(Config.standardUser(), Config.password()); }
 
     @Test
     void sortByNameZtoA() {
