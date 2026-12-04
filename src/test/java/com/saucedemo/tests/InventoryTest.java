@@ -7,6 +7,7 @@ import com.saucedemo.base.BaseTest;
 import com.saucedemo.pages.InventoryPage;
 import com.saucedemo.pages.LoginPage;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -17,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @Epic("SauceDemo")
 @Feature("Inventory")
+@Tag("regression")
 class InventoryTest extends BaseTest {
     InventoryPage inventory;
 
@@ -32,6 +34,7 @@ class InventoryTest extends BaseTest {
     }
 
     @Test
+    @Tag("smoke")
     void sortByPriceLowToHigh() {
         inventory.sortBy("lohi");
         List<Double> expected = new ArrayList<>(inventory.itemPrices());

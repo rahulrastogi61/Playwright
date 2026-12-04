@@ -53,8 +53,10 @@ jobs:
           TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}   # Settings > Secrets and variables > Actions
         run: >
           mvn -B -ntp test
+          ${{ github.event_name == 'pull_request' && '-Psmoke' || '-Pregression' }}
           -Denv=${{ inputs.env || 'qa' }}
           -Dbrowser=${{ matrix.browser }}
+          -Dretries=1
 
       - name: Upload Allure results
         if: ${{ !cancelled() }}

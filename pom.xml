@@ -2,8 +2,8 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>org.example</groupId>
-  <artifactId>Playwright</artifactId>
+  <groupId>com.saucedemo</groupId>
+  <artifactId>saucedemo-playwright-tests</artifactId>
   <version>1.0-SNAPSHOT</version>
   <name>SauceDemo Playwright Tests</name>
 
@@ -16,6 +16,10 @@
     <aspectj.version>1.9.22.1</aspectj.version>
     <headless>true</headless>
     <browser>chromium</browser>
+    <!-- JUnit tag expression ("smoke", "regression", ...). Empty = run everything. Use -Psmoke / -Pregression. -->
+    <groups></groups>
+    <!-- Re-run a failing test this many times (CI sets 1). Surefire reports passed-on-retry tests as flaky. -->
+    <retries>0</retries>
   </properties>
 
   <dependencies>
@@ -48,11 +52,31 @@
 
   <build>
     <plugins>
+      <!-- Fail fast with a clear message on an unsupported JDK/Maven instead of obscure compile errors. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <version>3.5.0</version>
+        <executions>
+          <execution>
+            <id>enforce-build-environment</id>
+            <goals><goal>enforce</goal></goals>
+            <configuration>
+              <rules>
+                <requireJavaVersion><version>[17,)</version></requireJavaVersion>
+                <requireMavenVersion><version>[3.6.3,)</version></requireMavenVersion>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.5.2</version>
         <configuration>
+          <groups>${groups}</groups>
+          <rerunFailingTestsCount>${retries}</rerunFailingTestsCount>
           <argLine>-javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"</argLine>
           <systemPropertyVariables>
             <headless>${headless}</headless>
@@ -72,4 +96,15 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <id>smoke</id>
+      <properties><groups>smoke</groups></properties>
+    </profile>
+    <profile>
+      <id>regression</id>
+      <properties><groups>regression</groups></properties>
+    </profile>
+  </profiles>
 </project>

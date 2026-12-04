@@ -44,3 +44,6 @@ build/
 
 ### Stray files ###
 /mvn
+
+### Tooling caches ###
+.allure/

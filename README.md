@@ -27,6 +27,25 @@ The public SauceDemo password is shown on https://www.saucedemo.com/.
 The first run downloads browser binaries automatically. Traces for each test are saved to
 `target/traces/*.zip`; open them at https://trace.playwright.dev.
 
+## Test selection and retries
+
+Tests are tagged `@Tag("regression")` (all of them) and `@Tag("smoke")` (critical path, runs on PRs).
+
+    ./mvnw test -Psmoke            # smoke only
+    ./mvnw test -Pregression       # full regression
+    ./mvnw test -Dretries=1        # re-run failures once (CI does this; flaky passes are reported as flakes)
+
+`./mvnw` is the Maven wrapper, which pins Maven 3.9.9, so a local Maven install is optional.
+The build also enforces JDK 17+.
+
+## Docker
+
+    docker build -t saucedemo-tests .
+    docker run --rm -e TEST_PASSWORD -v "$PWD/target:/app/target" saucedemo-tests -Psmoke
+
+Uses the official Playwright image, so browsers and OS dependencies match CI. See `CONTRIBUTING.md`
+for conventions and the pull-request workflow.
+
 ## Reporting (Allure)
 
     mvn test allure:report         # run tests, build target/site/allure-maven-plugin/index.html

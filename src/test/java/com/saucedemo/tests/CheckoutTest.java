@@ -6,6 +6,7 @@ import io.qameta.allure.Feature;
 import com.saucedemo.base.BaseTest;
 import com.saucedemo.pages.*;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @Epic("SauceDemo")
 @Feature("Cart and checkout")
+@Tag("regression")
 class CheckoutTest extends BaseTest {
     InventoryPage inventory;
 
@@ -37,6 +39,7 @@ class CheckoutTest extends BaseTest {
     }
 
     @Test
+    @Tag("smoke")
     void endToEndPurchase() {
         inventory.addToCart("Sauce Labs Backpack");
         CheckoutPage checkout = inventory.openCart().checkout();
