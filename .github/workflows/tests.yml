@@ -58,7 +58,7 @@ jobs:
 
       - name: Upload Allure results
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: allure-results-${{ matrix.browser }}
           path: target/allure-results
@@ -67,7 +67,7 @@ jobs:
 
       - name: Upload Playwright traces (failures only exist here)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: traces-${{ matrix.browser }}
           path: target/traces
