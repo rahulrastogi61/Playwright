@@ -33,7 +33,7 @@ jobs:
         # PRs get a fast chromium-only run; main and nightly run every browser.
         browser: ${{ fromJSON(github.event_name == 'pull_request' && '["chromium"]' || '["chromium","firefox","webkit"]') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-java@v4
         with:
@@ -87,11 +87,11 @@ jobs:
       group: allure-report      # serialize pushes to gh-pages
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Previous report (for history/trends). Absent on the very first run.
       - name: Fetch previous report
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         continue-on-error: true
         with:
           ref: gh-pages
