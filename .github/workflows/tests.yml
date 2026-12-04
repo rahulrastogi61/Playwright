@@ -123,12 +123,14 @@ jobs:
 
       - name: Publish to gh-pages
         run: |
-          if [ ! -d gh-pages/.git ]; then
-            rm -rf gh-pages && mkdir gh-pages && cd gh-pages
-            git init -q -b gh-pages
-            git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
-            cd ..
+          REMOTE="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          if ! git ls-remote --exit-code --heads "$REMOTE" gh-pages >/dev/null 2>&1; then
+            # First run: branch doesn't exist yet. Discard whatever the failed checkout left behind.
+            rm -rf gh-pages && mkdir gh-pages
+            git -C gh-pages init -q -b gh-pages
           fi
+          git -C gh-pages remote remove origin 2>/dev/null || true
+          git -C gh-pages remote add origin "$REMOTE"
           rm -rf gh-pages/latest
           cp -r target/site/allure-maven-plugin gh-pages/latest
           touch gh-pages/.nojekyll
