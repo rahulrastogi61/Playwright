@@ -12,7 +12,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <playwright.version>1.52.0</playwright.version>
     <junit.version>5.11.4</junit.version>
-    <allure.version>2.29.0</allure.version>
+    <allure.version>2.35.6</allure.version>
     <aspectj.version>1.9.22.1</aspectj.version>
     <headless>true</headless>
     <browser>chromium</browser>
