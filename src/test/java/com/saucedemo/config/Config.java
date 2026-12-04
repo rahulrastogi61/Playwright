@@ -36,7 +36,7 @@ public final class Config {
     public static String lockedUser() { return required("user.locked"); }
 
     /** Secret: only ever read from -Dpassword or TEST_PASSWORD. */
-    public static String password() { return required("password"); }
+    public static Secret password() { return new Secret(required("password")); }
 
     static String required(String key) {
         String value = System.getProperty(key);

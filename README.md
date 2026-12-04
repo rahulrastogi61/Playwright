@@ -27,6 +27,29 @@ The public SauceDemo password is shown on https://www.saucedemo.com/.
 The first run downloads browser binaries automatically. Traces for each test are saved to
 `target/traces/*.zip`; open them at https://trace.playwright.dev.
 
+## Reporting (Allure)
+
+    mvn test allure:report         # run tests, build target/site/allure-maven-plugin/index.html
+    mvn allure:serve               # build and open the report in a browser
+
+The report shows each page-object action as a step (`@Step`), grouped by Epic/Feature. Failed tests
+get a screenshot and the Playwright trace attached (open the zip at https://trace.playwright.dev);
+passing tests keep no trace. Pass secrets to page objects as `Secret` so they print as `********`
+(Allure records step arguments, even ones marked hidden/masked, as plain text in its result files).
+
+## CI (GitHub Actions)
+
+`.github/workflows/tests.yml` runs on every PR (chromium only), on push to `main` and nightly
+(chromium + firefox + webkit), and manually with a choice of environment. After a non-PR run it
+publishes the Allure report, with history and trends, to the `gh-pages` branch.
+
+One-time setup in the GitHub repo:
+1. Settings > Secrets and variables > Actions: add the secret `TEST_PASSWORD`.
+2. After the first run on `main`: Settings > Pages > deploy from branch `gh-pages` / root.
+   The report is then at `https://<owner>.github.io/<repo>/latest/`.
+
+Secrets are not available to PRs from forks, so fork PRs will fail the login tests.
+
 ## Layout
 
 - `base/BaseTest` – browser/context lifecycle, tracing

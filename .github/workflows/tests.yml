@@ -1,0 +1,142 @@
+name: UI tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 2 * * *"        # nightly full run (02:00 UTC)
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "Target environment"
+        type: choice
+        options: [qa, dev, staging]
+        default: qa
+
+# Cancel superseded runs of the same PR/branch.
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # PRs get a fast chromium-only run; main and nightly run every browser.
+        browser: ${{ fromJSON(github.event_name == 'pull_request' && '["chromium"]' || '["chromium","firefox","webkit"]') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Install browser and OS dependencies
+        run: >
+          mvn -B -ntp exec:java -e
+          -Dexec.mainClass=com.microsoft.playwright.CLI
+          -Dexec.classpathScope=test
+          -Dexec.args="install --with-deps ${{ matrix.browser }}"
+
+      - name: Run tests
+        env:
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}   # Settings > Secrets and variables > Actions
+        run: >
+          mvn -B -ntp test
+          -Denv=${{ inputs.env || 'qa' }}
+          -Dbrowser=${{ matrix.browser }}
+
+      - name: Upload Allure results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-${{ matrix.browser }}
+          path: target/allure-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload Playwright traces (failures only exist here)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: traces-${{ matrix.browser }}
+          path: target/traces
+          if-no-files-found: ignore
+          retention-days: 14
+
+  report:
+    name: Publish Allure report
+    needs: test
+    # Not for PRs (forks have no write token); still publish when tests failed.
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write           # push to the gh-pages branch
+    concurrency:
+      group: allure-report      # serialize pushes to gh-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      # Previous report (for history/trends). Absent on the very first run.
+      - name: Fetch previous report
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: gh-pages
+          path: gh-pages
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Collect results from all browsers
+        uses: actions/download-artifact@v4
+        with:
+          pattern: allure-results-*
+          merge-multiple: true
+          path: target/allure-results
+
+      - name: Carry history forward
+        run: |
+          if [ -d gh-pages/latest/history ]; then
+            cp -r gh-pages/latest/history target/allure-results/history
+          fi
+
+      - name: Build report
+        run: mvn -B -ntp allure:report
+
+      - name: Publish to gh-pages
+        run: |
+          if [ ! -d gh-pages/.git ]; then
+            rm -rf gh-pages && mkdir gh-pages && cd gh-pages
+            git init -q -b gh-pages
+            git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+            cd ..
+          fi
+          rm -rf gh-pages/latest
+          cp -r target/site/allure-maven-plugin gh-pages/latest
+          touch gh-pages/.nojekyll
+          cd gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Allure report for run ${{ github.run_number }}" || echo "nothing to commit"
+          git push origin gh-pages
+
+      - name: Report link
+        run: |
+          echo "Allure report: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/latest/" >> "$GITHUB_STEP_SUMMARY"

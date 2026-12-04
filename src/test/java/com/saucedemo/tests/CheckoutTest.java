@@ -1,6 +1,8 @@
 package com.saucedemo.tests;
 
 import com.saucedemo.config.Config;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 import com.saucedemo.base.BaseTest;
 import com.saucedemo.pages.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,6 +12,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@Epic("SauceDemo")
+@Feature("Cart and checkout")
 class CheckoutTest extends BaseTest {
     InventoryPage inventory;
 

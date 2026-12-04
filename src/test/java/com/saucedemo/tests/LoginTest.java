@@ -1,6 +1,9 @@
 package com.saucedemo.tests;
 
 import com.saucedemo.config.Config;
+import com.saucedemo.config.Secret;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 import com.saucedemo.base.BaseTest;
 import com.saucedemo.pages.InventoryPage;
 import com.saucedemo.pages.LoginPage;
@@ -9,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
+@Epic("SauceDemo")
+@Feature("Login")
 class LoginTest extends BaseTest {
 
     @Test
@@ -28,7 +33,7 @@ class LoginTest extends BaseTest {
     @Test
     void wrongPasswordSeesError() {
         LoginPage login = new LoginPage(page);
-        login.attemptLogin(Config.standardUser(), "wrong");
+        login.attemptLogin(Config.standardUser(), new Secret("wrong"));
         assertTrue(login.errorMessage().contains("do not match"));
     }
 
